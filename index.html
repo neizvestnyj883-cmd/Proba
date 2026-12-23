@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17130f">
+<title>Северный рубеж — прототип</title>
+<style>
+:root{--bg:#17130f;--panel:#282019;--panel2:#382b20;--gold:#c7a66a;--line:#725638;--paper:#d7c49b;--muted:#a99878;--red:#9e493d;--green:#71834d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--paper);font-family:Georgia,"Times New Roman",serif;overflow:hidden;touch-action:pan-y}
+#app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;background:linear-gradient(#211a14,#15110d);padding:env(safe-area-inset-top) 9px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 7px;border-bottom:1px solid var(--line);min-height:48px}
+.brand{font-variant:small-caps;letter-spacing:1.5px;font-weight:bold;color:#e0c58e;font-size:17px}.day{font-size:12px;color:var(--muted)}
+.resources{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:7px 0}
+.res{background:#2b2118;border:1px solid #59432c;border-radius:5px;text-align:center;padding:5px 2px;font-size:12px}.res b{color:#e6c982;font-size:14px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px}
+.map-wrap{position:relative;flex:1;min-height:250px;border:2px solid #725638;border-radius:7px;overflow:hidden;background:#5b603e;box-shadow:inset 0 0 25px #17130f}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.map-title{position:absolute;top:7px;left:8px;background:#1d1912d9;border:1px solid #82653d;border-radius:4px;padding:4px 7px;font-size:11px;color:#e2c58d;pointer-events:none}
+.hint{position:absolute;bottom:7px;left:8px;right:8px;text-align:center;font-size:11px;color:#f0dfb9;background:#17130fc9;border-radius:4px;padding:5px;pointer-events:none}
+.panel{background:linear-gradient(135deg,#33271d,#211912);border:1px solid var(--line);border-radius:6px;padding:8px}
+.location{display:flex;justify-content:space-between;align-items:center;gap:8px}.location h2{font-size:16px;margin:0;color:#e4c78e;font-weight:normal}.location small{color:var(--muted);font-size:11px}
+.desc{font-size:12px;line-height:1.35;color:#c5b38f;margin:6px 0 0}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+button{border:1px solid #866943;border-radius:5px;background:linear-gradient(#57412b,#352619);color:#f0dfbd;font:13px Georgia,serif;padding:9px 5px;min-height:38px;cursor:pointer}
+button:active{filter:brightness(1.3);transform:translateY(1px)}button:disabled{opacity:.38}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:7px 0 5px}
+nav button{font-size:11px;min-height:42px;padding:5px 2px}
+.log{font-size:11px;color:#b9a47e;min-height:17px;padding:0 3px;text-align:center}
+.overlay{position:fixed;inset:0;background:#080604df;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.dialog{width:min(100%,420px);max-height:85dvh;overflow:auto;background:linear-gradient(#3b2c20,#211811);border:2px solid #927147;border-radius:8px;padding:14px;box-shadow:0 10px 40px #000}
+.dialog h2{margin:0 0 9px;color:#e5c78b;font-size:20px;font-weight:normal}.dialog p{font-size:13px;line-height:1.45;color:#d0bd96}.dialog .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #5b442d;font-size:13px}
+.close{width:100%;margin-top:12px}.battle-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.unit{border:1px solid #76583a;background:#261d15;padding:9px;border-radius:5px;font-size:12px}.hp{height:7px;background:#17110d;margin-top:6px;border-radius:8px;overflow:hidden}.hp i{display:block;height:100%;background:#8c9a53}
+@media(min-height:800px){.map-wrap{flex:1.15}.panel{padding:10px}.desc{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">✦ Северный рубеж</div><div class="day" id="day">День 1 · Весна</div></header>
+<section class="resources">
+ <div class="res">Золото<br><b id="gold">120</b></div><div class="res">Отряд<br><b id="army">4</b> бойца</div><div class="res">Провиант<br><b id="food">18</b></div>
+</section>
+<main>
+ <div class="map-wrap"><canvas id="map"></canvas><div class="map-title">СЕВЕРНЫЕ ЗЕМЛИ</div><div class="hint">Коснись соседней клетки, чтобы пройти туда</div></div>
+ <section class="panel">
+  <div class="location"><div><h2 id="loc">Перекрёсток у тракта</h2><small id="coords">Северное княжество</small></div><small id="terrain">Равнина</small></div>
+  <p class="desc" id="description">Старый тракт ведёт на север к деревне Берест. На востоке видны дым и сторожевая башня. Нужно выяснить, почему пропала связь с заставой.</p>
+  <div class="actions">
+   <button id="move" onclick="moveHero()">Идти дальше</button><button onclick="openDialog('army')">Отряд</button><button onclick="openDialog('quest')">Задание</button>
+  </div>
+ </section>
+ <div class="log" id="log">Ваш отряд готов к пути.</div>
+</main>
+<nav>
+ <button onclick="openDialog('map')">Карта мира</button><button onclick="openDialog('inventory')">Инвентарь</button><button onclick="openDialog('journal')">Журнал</button><button onclick="openDialog('save')">Сохранение</button>
+</nav>
+</div>
+<div class="overlay" id="overlay"><div class="dialog"><div id="dialogContent"></div><button class="close" onclick="closeDialog()">Закрыть</button></div></div>
+<script>
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
+const W=9,H=13;
+const tiles=[
+"FFFFFFFFF","FFWWWWFFF","FFWVVVWFF","FFWVVVWFF","FFWVVVWFF","FFFVFFFFF","FFFRRFFFF","FFFRRFFFF","FVVVVVVFF","FVVVVVVFF","FFVVVVVFF","FFWWWWFFF","FFFFFFFFF"
+];
+// F grass, W woods, V meadow, R road, C castle, T village, B bandit, P hero, G ruins
+const places={"2,2":{type:"T",name:"Деревня Берест",desc:"Небольшая деревня у лесной опушки. Староста просит помощи: на тракте появились вооружённые люди.",terrain:"Поселение"},
+"6,3":{type:"C",name:"Старая застава",desc:"Каменная застава княжества. Ворота закрыты, над стеной не видно стражи.",terrain:"Застава"},
+"4,8":{type:"B",name:"Лагерь разбойников",desc:"У костра спорят люди в потёртых плащах. Они явно не ждут гостей.",terrain:"Опасная местность"},
+"3,10":{type:"G",name:"Разрушенная часовня",desc:"Среди камней лежит старый дорожный знак с гербом княжества.",terrain:"Руины"}};
+let hero={x:4,y:6},gold=120,food=18,day=1,visited=new Set(["4,6"]),battle=false,questStage=0;
+function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+function tileAt(x,y){return tiles[y]?.[x]||'F'}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,tw=w/W,th=h/H;
+ ctx.clearRect(0,0,w,h);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  let t=tileAt(x,y),px=x*tw,py=y*th;
+  let colors={F:"#687044",W:"#394a31",V:"#78804b",R:"#9b815b"};
+  ctx.fillStyle=colors[t]||"#687044";ctx.fillRect(px,py,tw+1,th+1);
+  // subtle terrain texture
+  let seed=(x*31+y*17)%7;
+  if(t==='W'){ctx.fillStyle="#263b28";ctx.beginPath();ctx.arc(px+tw*.5,py+th*.48,Math.min(tw,th)*.31,0,7);ctx.fill();ctx.fillStyle="#52623a";ctx.beginPath();ctx.arc(px+tw*.5,py+th*.36,Math.min(tw,th)*.24,0,7);ctx.fill()}
+  if(t==='R'){ctx.strokeStyle="#c1a47a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px+tw*.5,py);ctx.lineTo(px+tw*.5,py+th);ctx.stroke()}
+  if(t==='V'&&seed<3){ctx.fillStyle="#8d9659";ctx.fillRect(px+tw*.2,py+th*.2,2,2)}
+  ctx.strokeStyle="#2c3422";ctx.globalAlpha=.22;ctx.strokeRect(px,py,tw,th);ctx.globalAlpha=1;
+ }
+ // locations
+ for(const [key,p] of Object.entries(places)){let [x,y]=key.split(',').map(Number),cx=(x+.5)*tw,cy=(y+.5)*th;
+  ctx.font=`${Math.min(tw,th)*.62}px serif`;ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(({T:"⌂",C:"♜",B:"⚑",G:"✥"})[p.type],cx,cy);
+ }
+ // hero marker
+ let hx=(hero.x+.5)*tw,hy=(hero.y+.5)*th;
+ ctx.fillStyle="#e9d29b";ctx.beginPath();ctx.arc(hx,hy,Math.min(tw,th)*.25,0,7);ctx.fill();
+ ctx.strokeStyle="#382313";ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle="#f5e5bd";ctx.font="bold 10px Georgia";ctx.fillText("ВЫ",hx,hy-Math.min(tw,th)*.43);
+ // fog explored
+ ctx.fillStyle="#15170f";ctx.globalAlpha=.12;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!visited.has(x+","+y)){ctx.fillRect(x*tw,y*th,tw,th)}
+ ctx.globalAlpha=1;
+}
+function update(){
+ document.getElementById('gold').textContent=gold;document.getElementById('food').textContent=food;document.getElementById('day').textContent=`День ${day} · Весна`;
+ document.getElementById('army').textContent=4;
+ let key=hero.x+","+hero.y,p=places[key];
+ document.getElementById('loc').textContent=p?.name|| (hero.x===4&&hero.y===6?"Перекрёсток у тракта":"Северные земли");
+ document.getElementById('description').textContent=p?.desc||"Вы идёте по старому тракту. Ветер гонит по полю сухую траву, а впереди ждут неизвестные земли.";
+ document.getElementById('terrain').textContent=p?.terrain|| (tileAt(hero.x,hero.y)==='W'?"Лес":tileAt(hero.x,hero.y)==='R'?"Тракт":"Равнина");
+ document.getElementById('coords').textContent=`Северное княжество · День ${day}`;
+ document.getElementById('move').disabled=battle;
+ draw();
+}
+function moveHero(){
+ if(battle)return;
+ let options=[{x:hero.x,y:hero.y-1},{x:hero.x,y:hero.y+1},{x:hero.x-1,y:hero.y},{x:hero.x+1,y:hero.y}].filter(p=>p.x>=0&&p.x<W&&p.y>=0&&p.y<H);
+ // prefer unvisited neighbor, otherwise first
+ let next=options.find(p=>!visited.has(p.x+","+p.y))||options[0];
+ step(next.x,next.y);
+}
+function step(x,y){
+ if(Math.abs(x-hero.x)+Math.abs(y-hero.y)!==1)return;
+ hero={x,y};day++;food=Math.max(0,food-1);visited.add(x+","+y);update();
+ const p=places[x+","+y];
+ if(p?.type==='B'){document.getElementById('log').textContent="Разбойники заметили ваш отряд!";startBattle()}
+ else if(p?.type==='T'){document.getElementById('log').textContent="Вы прибыли в деревню Берест.";questStage=Math.max(questStage,1)}
+ else if(p?.type==='C'){document.getElementById('log').textContent="Застава впереди. Ворота пока закрыты."}
+ else document.getElementById('log').textContent="Отряд продолжает путь.";
+}
+canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),tw=r.width/W,th=r.height/H,x=Math.floor((e.clientX-r.left)/tw),y=Math.floor((e.clientY-r.top)/th);if(Math.abs(x-hero.x)+Math.abs(y-hero.y)===1)step(x,y)});
+function startBattle(){battle=true;openDialog('battle')}
+function openDialog(kind){
+ let c=document.getElementById('dialogContent'),title="",body="";
+ if(kind==='army'){title="Ваш отряд";body='<div class="row"><span>Командир</span><b>Капитан Эдрик · ур. 1</b></div><div class="row"><span>Мечники</span><b>2</b></div><div class="row"><span>Копейщики</span><b>1</b></div><div class="row"><span>Лучник</span><b>1</b></div><p>Боевой дух: устойчивый. Опыт отряда: 0.</p>'}
+ if(kind==='quest'){title="Главное задание";body=`<p><b>Тревога на северном тракте</b></p><p>Староста деревни Берест сообщает, что разбойники перехватывают обозы. Найдите их лагерь и очистите тракт.</p><p>Прогресс: ${questStage>=1?'Вы добрались до Береста.':'Найдите деревню Берест.'}</p>`}
+ if(kind==='inventory'){title="Инвентарь";body='<div class="row"><span>Ржавый меч</span><b>1</b></div><div class="row"><span>Кожаная броня</span><b>1</b></div><div class="row"><span>Малое зелье</span><b>2</b></div>'}
+ if(kind==='journal'){title="Летопись похода";body=`<p>День ${day}. Капитан Эдрик получил приказ проверить северный тракт и восстановить связь со Старой заставой.</p>`}
+ if(kind==='map'){title="Карта земель";body='<p>На карте отмечены деревня Берест, Старая застава, лагерь разбойников и разрушенная часовня. Передвигайтесь касанием соседних клеток.</p>'}
+ if(kind==='save'){title="Сохранение";body='<p>Прогресс автоматически сохраняется на этом устройстве.</p><button onclick="saveGame()">Сохранить сейчас</button> <button onclick="loadGame()">Загрузить</button>'}
+ if(kind==='battle'){title="Засада разбойников";body='<p>Разбойники преградили дорогу. Выстройте отряд и вступите в бой.</p><div class="battle-grid"><div class="unit">Ваш отряд<br>Эдрик и 3 бойца<div class="hp"><i style="width:100%"></i></div></div><div class="unit">Разбойники<br>3 бойца<div class="hp"><i style="width:100%"></i></div></div></div><button onclick="resolveBattle(true)">Атаковать</button> <button onclick="resolveBattle(false)">Отступить</button>'}
+ c.innerHTML=`<h2>${title}</h2>${body}`;document.getElementById('overlay').style.display='flex';
+}
+function closeDialog(){if(!battle)document.getElementById('overlay').style.display='none'}
+function resolveBattle(win){battle=false;document.getElementById('overlay').style.display='none';if(win){gold+=35;food+=2;questStage=2;document.getElementById('log').textContent="Победа! Найдено 35 золотых и припасы."}else{gold=Math.max(0,gold-10);document.getElementById('log').textContent="Вы отступили. Потеряно 10 золотых."}update()}
+function saveGame(){localStorage.setItem('northMarchSave',JSON.stringify({hero,gold,food,day,visited:[...visited],questStage}));document.getElementById('log').textContent="Игра сохранена.";closeDialog()}
+function loadGame(){let s=localStorage.getItem('northMarchSave');if(!s){document.getElementById('log').textContent="Сохранение не найдено.";return}let d=JSON.parse(s);({hero,gold,food,day,questStage}=d);visited=new Set(d.visited);update();closeDialog();document.getElementById('log').textContent="Сохранение загружено."}
+window.addEventListener('resize',resize);resize();update();
+</script>
+</body></html>
